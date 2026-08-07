@@ -28,4 +28,3 @@ AdamOS/
 ├── linker.ld
 ├── Makefile
 └── README.md
-```
