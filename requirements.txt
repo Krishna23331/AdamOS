@@ -1,0 +1,6 @@
+anthropic
+faster-whisper
+pyttsx3
+sounddevice
+numpy
+scipy
