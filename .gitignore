@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .env
 *.db
+docs/ai-engine.md
+OS/adam_os.bin
