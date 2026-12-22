@@ -8,6 +8,9 @@
 #include "string.h"
 #include "io.h"
 #include "serial.h"
+#ifdef __riscv
+#include "platform.h"
+#endif
 
 #define CMD_BUFFER_SIZE 256
 
@@ -46,13 +49,21 @@ static void cmd_sysinfo(void) {
 
     kprintf_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK, "\n--- AdamOS System Diagnostics ---\n");
     kprintf("OS Name:       AdamOS (AI-Native Operating System)\n");
-    kprintf("Version:       1.0.0-LTS (Bare-Metal Protected Mode)\n");
+    kprintf("Version:       1.0.0-LTS (Bare-Metal)\n");
+#ifdef __riscv
+    kprintf("Target Arch:   RISC-V RV32 (machine mode)\n");
+#else
     kprintf("Target Arch:   x86 32-bit (Multiboot Compliant)\n");
+#endif
     kprintf("Kernel Uptime: %d seconds (%d timer ticks)\n", timer_get_uptime_sec(), timer_get_ticks());
     kprintf("RTC Timestamp: %04d-%02d-%02d %02d:%02d:%02d UTC\n", t.year, t.month, t.day, t.hour, t.minute, t.second);
     kprintf("Heap Memory:   %d KB used / %d KB total (%d allocations)\n",
             mem.used_heap_bytes / 1024, mem.total_heap_bytes / 1024, mem.alloc_count);
+#ifdef __riscv
+    kprintf("Active Drivers: UART 16550, CLINT Timer (100Hz), PLIC, RTC, RAMFS\n");
+#else
     kprintf("Active Drivers: VGA (0xB8000), PS/2 Keyboard, PIT Timer (100Hz), UART 16550 COM1, RTC, RAMFS\n");
+#endif
     kprintf("AI Engine:     Adam-MicroTensor (%d parameters active)\n\n", ai_get_model()->param_count);
 }
 
@@ -61,7 +72,7 @@ static void cmd_mem(void) {
     memory_get_stats(&mem);
 
     kprintf_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK, "\n--- Kernel Memory Telemetry ---\n");
-    kprintf("Total Memory:      %d MB (Physical)\n", mem.total_memory_bytes / (1024 * 1024));
+    kprintf("Total Memory:      %d KB (Physical)\n", mem.total_memory_bytes / 1024);
     kprintf("Kernel Heap Size:  %d KB (%d MB)\n", mem.total_heap_bytes / 1024, mem.total_heap_bytes / (1024 * 1024));
     kprintf("Used Heap Memory:  %d KB (%d bytes)\n", mem.used_heap_bytes / 1024, mem.used_heap_bytes);
     kprintf("Free Heap Memory:  %d KB (%d bytes)\n", mem.free_heap_bytes / 1024, mem.free_heap_bytes);
@@ -241,6 +252,10 @@ static void cmd_reboot(void) {
     serial_printf("[SYSTEM] Rebooting...\n");
     timer_sleep(50); // wait 500ms
 
+#ifdef __riscv
+    MMIO32(TEST_BASE) = 0x7777;     // QEMU virt reset
+    while (1) asm volatile("wfi");
+#else
     // Pulse 8042 keyboard controller reset line
     uint8_t good = 0x02;
     while (good & 0x02)
@@ -249,6 +264,7 @@ static void cmd_reboot(void) {
 
     // Fallback: triple fault
     asm volatile("cli; movl $0, %eax; movl %eax, %cr3");
+#endif
 }
 
 void shell_execute_command(char *cmd_line) {
@@ -310,10 +326,14 @@ void shell_execute_command(char *cmd_line) {
     } else if (strcmp(cmd, "reboot") == 0) {
         cmd_reboot();
     } else if (strcmp(cmd, "panic") == 0) {
-        kprintf_color(VGA_COLOR_LIGHT_RED, VGA_COLOR_BLACK, "Triggering test kernel division by zero exception...\n");
+        kprintf_color(VGA_COLOR_LIGHT_RED, VGA_COLOR_BLACK, "Triggering test kernel exception...\n");
+#ifdef __riscv
+        asm volatile("ebreak");     // RISC-V does not trap on divide by zero
+#else
         volatile int zero = 0;
         volatile int crash = 10 / zero;
         (void)crash;
+#endif
     } else {
         // Automatically route unrecognized commands through local AI assistant
         kprintf_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK, "(Interpreting as AI prompt...)\n");

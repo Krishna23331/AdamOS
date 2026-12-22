@@ -5,3 +5,6 @@ __pycache__/
 *.db
 docs/ai-engine.md
 OS/adam_os.bin
+OS/build/kernel_memory.o
+OS/build/kernel_shell.o
+OS/build/kernel_vfs.o

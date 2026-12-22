@@ -32,7 +32,7 @@ AdamOS bridges the gap between low-level systems programming and on-device artif
    - Full interactive shell with color-coded CLI and system diagnostics.
 
 2. **Desktop Voice Assistant Layer (`core/`, `voice/`)**:
-   - Python-based speech-to-text (`faster-whisper`), text-to-speech (`pyttsx3`), and LLM reasoning orchestration loop (Anthropic Claude).
+   - Python-based speech-to-text (`faster-whisper`), text-to-speech (`pyttsx3`), and native offline neural network inference (`core/neural_net.py`) with zero external API calls or cloud dependencies.
 
 ---
 
@@ -198,9 +198,9 @@ AdamOS/
 │   ├── linker.ld               # 1MB kernel load address linker script
 │   ├── Makefile                # Build targets, ISO creation, and QEMU runners
 │   └── README.md               # Kernel-specific technical overview
-├── core/                       # Desktop Assistant: Main loop & LLM integration
+├── core/                       # Desktop Assistant: Main loop & neural network core
 │   ├── adam.py                 # Interactive voice loop orchestration
-│   └── llm.py                  # Anthropic Claude API client
+│   └── neural_net.py           # Self-contained offline neural network engine
 ├── voice/                      # Audio I/O pipeline
 │   ├── stt.py                  # Speech-to-Text using faster-whisper & sounddevice
 │   └── tts.py                  # Text-to-Speech using pyttsx3
@@ -280,20 +280,17 @@ make all
 
 ### 3. Running the Desktop Assistant (`core/`)
 
-To run the voice-enabled AI assistant on your desktop:
+To run the voice-enabled AI assistant on your desktop (100% offline, zero API keys):
 
 ```bash
 # 1. Create and activate a Python virtual environment
 python3 -m venv venv
 source venv/bin/activate
 
-# 2. Install dependencies
+# 2. Install dependencies (all offline, no external AI cloud SDKs)
 pip install -r requirements.txt
 
-# 3. Export your Anthropic API key
-export ANTHROPIC_API_KEY="your-api-key-here"
-
-# 4. Launch the assistant
+# 3. Launch the assistant
 python core/adam.py
 ```
 

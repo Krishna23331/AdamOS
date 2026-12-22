@@ -1,0 +1,43 @@
+# RISC-V build of AdamOS:  make -f Makefile.riscv [run] [HEAP_KB=64]
+CROSS   ?= riscv64-unknown-elf-
+CC       = $(CROSS)gcc
+SIZE     = $(CROSS)size
+HEAP_KB ?= 16384
+
+ARCH    = -march=rv32imac_zicsr -mabi=ilp32 -mcmodel=medany
+CFLAGS  = $(ARCH) -std=gnu11 -ffreestanding -fno-builtin -fno-stack-protector \
+          -fno-tree-loop-distribute-patterns -msmall-data-limit=8 \
+          -Wall -Wextra -O2 -Ikernel -Iarch/riscv32 -DHEAP_KB=$(HEAP_KB)
+LDFLAGS = $(ARCH) -nostdlib -nostartfiles -T arch/riscv32/linker.ld
+
+RV      = arch/riscv32
+SRCS    = $(RV)/start.S $(RV)/trap.S $(RV)/kmain.c $(RV)/serial.c \
+          $(RV)/terminal.c $(RV)/interrupts.c $(RV)/rtc.c \
+          kernel/memory.c kernel/vfs.c kernel/ai.c kernel/shell.c kernel/string.c
+BIN     = build-riscv/adam_os.elf
+
+all: $(BIN)
+
+# Image for the Vajra SoC (RV32IM, 256 KB RAM): writes build-vajra/adam_os.hex
+CPU_HZ ?= 50000000
+vajra: FORCE
+	mkdir -p build-vajra
+	$(CC) $(subst rv32imac_zicsr,rv32im_zicsr,$(CFLAGS)) -UHEAP_KB -DHEAP_KB=64 -DVAJRA -DCPU_HZ=$(CPU_HZ) \
+	  $(subst rv32imac_zicsr,rv32im_zicsr,$(LDFLAGS)) $(SRCS) -lgcc -o build-vajra/adam_os.elf
+	$(CROSS)objcopy -O binary build-vajra/adam_os.elf build-vajra/adam_os.bin
+	python3 ../vajra/sim/bin2hex.py build-vajra/adam_os.bin build-vajra/adam_os.hex
+	$(SIZE) build-vajra/adam_os.elf
+
+$(BIN): $(SRCS) $(RV)/linker.ld $(RV)/platform.h $(wildcard kernel/*.h) FORCE
+	mkdir -p build-riscv
+	$(CC) $(CFLAGS) $(LDFLAGS) $(SRCS) -lgcc -o $@
+	$(SIZE) $@
+
+run: $(BIN)
+	qemu-system-riscv32 -machine virt -m 128M -bios none -nographic -kernel $(BIN)
+
+clean:
+	rm -rf build-riscv build-vajra
+
+FORCE:
+.PHONY: all run clean FORCE

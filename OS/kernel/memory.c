@@ -5,7 +5,14 @@
 extern uint32_t _kernel_start;
 extern uint32_t _kernel_end;
 
-#define HEAP_SIZE (16 * 1024 * 1024) // 16 MB Kernel Heap for AI models & execution
+#ifndef HEAP_KB
+#define HEAP_KB (16 * 1024)          // default: 16 MB (x86 behaviour)
+#endif
+#define HEAP_SIZE (HEAP_KB * 1024)
+
+#ifdef __riscv
+#include "platform.h"
+#endif
 #define ALIGN4(x) (((((x) - 1) >> 2) << 2) + 4)
 #define ALIGN8(x) (((((x) - 1) >> 3) << 3) + 8)
 
@@ -39,12 +46,15 @@ void memory_init(uint32_t multiboot_magic, void *multiboot_info) {
 
     memset(&mem_stats, 0, sizeof(memory_stats_t));
     mem_stats.total_memory_bytes = 64 * 1024 * 1024; // 64 MB minimum baseline
+#ifdef __riscv
+    mem_stats.total_memory_bytes = RAM_SIZE_BYTES;
+#endif
     mem_stats.total_heap_bytes = HEAP_SIZE;
     mem_stats.free_heap_bytes = head_block->size;
     mem_stats.used_heap_bytes = 0;
 
-    serial_printf("[MEMORY] Heap initialized at 0x%x - 0x%x (%d MB).\n",
-                  (uint32_t)heap_start, (uint32_t)(heap_start + HEAP_SIZE), HEAP_SIZE / (1024 * 1024));
+    serial_printf("[MEMORY] Heap initialized at 0x%x - 0x%x (%d KB).\n",
+                  (uint32_t)heap_start, (uint32_t)(heap_start + HEAP_SIZE), HEAP_SIZE / 1024);
 }
 
 void *kmalloc(size_t size) {

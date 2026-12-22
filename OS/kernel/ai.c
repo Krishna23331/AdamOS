@@ -321,18 +321,32 @@ void ai_generate_response(const char *query, char *out_response, size_t max_len)
             break;
 
         case INTENT_SYSINFO:
+#ifdef __riscv
+            snprintf(out_response, max_len,
+                     "AdamOS v1.0.0 (RISC-V RV32, machine mode). "
+                     "Kernel uptime: %d seconds. System Clock: %02d:%02d:%02d. "
+                     "Trap handler, CLINT, PLIC, UART, RTC and VFS are operational.",
+                     timer_get_uptime_sec(), now.hour, now.minute, now.second);
+#else
             snprintf(out_response, max_len,
                      "AdamOS v1.0.0 (x86_32 Protected Mode). "
                      "Kernel uptime: %d seconds. System Clock: %02d:%02d:%02d. "
                      "All kernel core subsystems (GDT, IDT, PIC, PIT, PS/2, RTC, VFS) are operational.",
                      timer_get_uptime_sec(), now.hour, now.minute, now.second);
+#endif
             break;
 
         case INTENT_HARDWARE:
+#ifdef __riscv
+            snprintf(out_response, max_len,
+                     "Hardware Status: UART 16550 console (interrupt driven), "
+                     "PLIC routing external IRQs, CLINT timer at 100Hz, RTC available.");
+#else
             snprintf(out_response, max_len,
                      "Hardware Status: VGA Text console active (0xB8000), "
                      "PS/2 Keyboard IRQ1 listening, PIT Timer IRQ0 pulsing at 100Hz, "
                      "UART 16550 COM1 active at 38400 baud, CMOS RTC synchronized.");
+#endif
             break;
 
         case INTENT_MEMORY:

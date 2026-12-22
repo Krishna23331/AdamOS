@@ -16,7 +16,11 @@ void vfs_init(void) {
         "VERSION=\"1.0.0-LTS (AI-Native)\"\n"
         "ID=\"adamos\"\n"
         "PRETTY_NAME=\"AdamOS 1.0 AI-Native Real-Time Operating System\"\n"
+#ifdef __riscv
+        "ARCH=\"riscv32\"\n"
+#else
         "ARCH=\"x86_32\"\n"
+#endif
         "AI_ENGINE=\"Adam-MicroTensor v1.0\"\n";
     vfs_create("/etc/os-release", (const uint8_t *)os_release, strlen(os_release), true);
 
@@ -37,7 +41,7 @@ void vfs_init(void) {
         "ADAM_OS_KNOWLEDGE_BASE\n"
         "- Name: AdamOS (Bare-Metal AI-Native Operating System)\n"
         "- Architecture: Monolithic Micro-Kernel with Embedded Tensor Processing Engine\n"
-        "- CPU Support: x86 / x86_64 protected and long mode\n"
+        "- CPU Support: x86 (32-bit) and RISC-V (RV32)\n"
         "- Memory Subsystem: Physical Frame Bitmap + Dynamic Heap Allocator\n"
         "- Drivers: VGA Text Mode, PS/2 Keyboard, PIT 8254 Timer, UART 16550 Serial, CMOS RTC\n"
         "- AI Capabilities: MicroTensor Matrix Core, Multi-Layer Perceptron Intent Classifier, Autoregressive Token Generator, Bare-Metal Neural Inference\n"
